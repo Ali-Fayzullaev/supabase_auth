@@ -43,9 +43,18 @@ export default function VerifyEmailPage() {
     // Очищаем от всего кроме цифр
     const digit = value.replace(/[^0-9]/g, "");
 
+    const newCode = [...code];
+    
+    // Если поле очищается (пустая строка)
+    if (value === "") {
+      newCode[index] = "";
+      setCode(newCode);
+      return;
+    }
+
+    // Если введена цифра
     if (digit) {
-      const newCode = [...code];
-      newCode[index] = digit;
+      newCode[index] = digit.slice(-1); // Берём только последнюю цифру
       setCode(newCode);
 
       // Автопереход к следующему полю
@@ -55,11 +64,31 @@ export default function VerifyEmailPage() {
     }
   };
 
-  // Обработка Backspace
+  // Обработка Backspace и других клавиш
   const handleKeyDown = (index: number, e: React.KeyboardEvent) => {
-    if (e.key === "Backspace" && !code[index] && index > 0) {
-      // Переход к предыдущему полю при удалении
+    if (e.key === "Backspace") {
+      const newCode = [...code];
+      
+      // Если текущее поле не пустое - очищаем его
+      if (code[index]) {
+        newCode[index] = "";
+        setCode(newCode);
+      } 
+      // Если текущее поле пустое и не первое - переходим к предыдущему
+      else if (index > 0) {
+        newCode[index - 1] = "";
+        setCode(newCode);
+        inputRefs[index - 1].current?.focus();
+      }
+    }
+    // Обработка стрелок для навигации
+    else if (e.key === "ArrowLeft" && index > 0) {
+      e.preventDefault();
       inputRefs[index - 1].current?.focus();
+    }
+    else if (e.key === "ArrowRight" && index < 5) {
+      e.preventDefault();
+      inputRefs[index + 1].current?.focus();
     }
   };
 
@@ -68,16 +97,34 @@ export default function VerifyEmailPage() {
     e.preventDefault();
     const pastedData = e.clipboardData.getData("text").replace(/[^0-9]/g, "");
 
-    if (pastedData.length === 6) {
-      const digits = pastedData.split("").slice(0, 6);
-      const newCode = [...code];
+    if (pastedData.length >= 6) {
+      const digits = pastedData.slice(0, 6).split("");
+      const newCode = ["", "", "", "", "", ""];
       digits.forEach((digit, i) => {
         if (i < 6) newCode[i] = digit;
       });
       setCode(newCode);
 
-      // Фокус на последнее поле
-      inputRefs[5].current?.focus();
+      // Фокус на последнее заполненное поле
+      inputRefs[Math.min(digits.length - 1, 5)].current?.focus();
+    } else if (pastedData.length > 0) {
+      // Если вставлено меньше 6 цифр, вставляем что есть
+      const digits = pastedData.split("");
+      const newCode = [...code];
+      const target = e.target as HTMLInputElement;
+      const startIndex = inputRefs.findIndex(ref => ref.current === target);
+      
+      if (startIndex !== -1) {
+        digits.forEach((digit, i) => {
+          const index = startIndex + i;
+          if (index < 6) newCode[index] = digit;
+        });
+        setCode(newCode);
+        
+        // Фокус на следующее поле после вставленных
+        const nextIndex = Math.min(startIndex + digits.length, 5);
+        inputRefs[nextIndex].current?.focus();
+      }
     }
   };
 

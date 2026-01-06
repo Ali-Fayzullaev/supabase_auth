@@ -1,52 +1,55 @@
-'use client'
+"use client";
 
-import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
-import { useRouter } from 'next/navigation'
-import { User } from '@supabase/supabase-js'
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { useRouter } from "next/navigation";
+import { User } from "@supabase/supabase-js";
 
 export default function DashboardPage() {
-  const router = useRouter()
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const checkUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      
-      if (!user) {
-        router.push('/login')
-      } else {
-        setUser(user)
-      }
-      setLoading(false)
-    }
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-    checkUser()
+      if (!user) {
+        router.push("/login");
+      } else {
+        setUser(user);
+      }
+      setLoading(false);
+    };
+
+    checkUser();
 
     // Слушаем изменения аутентификации
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') {
-        router.push('/login')
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        router.push("/login");
       }
-      setUser(session?.user || null)
-    })
+      setUser(session?.user || null);
+    });
 
-    return () => subscription.unsubscribe()
-  }, [router])
+    return () => subscription.unsubscribe();
+  }, [router]);
 
   const handleLogout = async () => {
-    await supabase.auth.signOut()
-    router.push('/login')
-  }
+    await supabase.auth.signOut();
+    router.push("/login");
+  };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl">Загрузка...</div>
-      </div>
-    )
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="text-xl">Загрузка...</div>
+    </div>;
   }
+
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -75,16 +78,17 @@ export default function DashboardPage() {
             <h2 className="text-2xl font-bold mb-4">Добро пожаловать!</h2>
             <p className="mb-4">Ваш email: {user?.email}</p>
             <p className="text-gray-600">
-              Email подтверждён: {user?.email_confirmed_at ? '✅ Да' : '❌ Нет'}
+              Email подтверждён: {user?.email_confirmed_at ? "✅ Да" : "❌ Нет"}
             </p>
             {user?.email_confirmed_at && (
               <p className="text-sm text-gray-500 mt-2">
-                Подтверждён: {new Date(user.email_confirmed_at).toLocaleDateString()}
+                Подтверждён:{" "}
+                {new Date(user.email_confirmed_at).toLocaleDateString()}
               </p>
             )}
           </div>
         </div>
       </main>
     </div>
-  )
+  );
 }
